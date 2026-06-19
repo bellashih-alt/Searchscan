@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>商品查詢</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
+    background: linear-gradient(180deg, #0f3d5c 0%, #1a5a8a 45%, #f4f7fa 45%, #f4f7fa 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+  }
+  .header {
+    padding: 32px 24px 18px;
+    text-align: center;
+    color: #fff;
+  }
+  .header .logo {
+    font-size: 14px;
+    letter-spacing: 4px;
+    opacity: 0.85;
+    margin-bottom: 6px;
+  }
+  .header h1 {
+    font-size: 23px;
+    font-weight: 700;
+  }
+  .header p {
+    font-size: 13px;
+    opacity: 0.85;
+    margin-top: 6px;
+  }
+  .card {
+    width: 100%;
+    max-width: 420px;
+    background: #fff;
+    border-radius: 18px;
+    box-shadow: 0 8px 28px rgba(15,61,92,0.18);
+    padding: 26px 22px 24px;
+    margin: -28px 18px 18px;
+    position: relative;
+  }
+  .search-box {
+    display: flex;
+    align-items: center;
+    border: 2px solid #e3e9ee;
+    border-radius: 12px;
+    padding: 4px 4px 4px 16px;
+    transition: border-color 0.2s;
+  }
+  .search-box:focus-within { border-color: #1a5a8a; }
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-size: 16px;
+    padding: 12px 8px;
+    background: transparent;
+  }
+  .search-box button {
+    background: #1a5a8a;
+    color: #fff;
+    border: none;
+    border-radius: 9px;
+    padding: 12px 18px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .search-box button:active { background: #0f3d5c; }
+
+  .divider {
+    display: flex;
+    align-items: center;
+    text-align: center;
+    color: #aab6c0;
+    font-size: 12px;
+    margin: 18px 0 16px;
+  }
+  .divider::before, .divider::after {
+    content: "";
+    flex: 1;
+    border-bottom: 1px solid #e3e9ee;
+  }
+  .divider span { padding: 0 12px; }
+
+  .scan-btn {
+    width: 100%;
+    background: #e8542c;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 15px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .scan-btn:active { background: #c8421f; }
+
+  .hint {
+    font-size: 12px;
+    color: #8a99a8;
+    margin-top: 10px;
+    padding-left: 2px;
+    text-align: center;
+  }
+
+  .quick-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .quick-tags span {
+    font-size: 13px;
+    color: #1a5a8a;
+    background: #eaf2f8;
+    padding: 7px 14px;
+    border-radius: 20px;
+    cursor: pointer;
+  }
+  .quick-tags span:active { background: #d5e6f2; }
+
+  /* 掃描畫面 */
+  #scanner-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #000;
+    z-index: 999;
+    flex-direction: column;
+  }
+  #scanner-overlay.active { display: flex; }
+  #reader { width: 100%; flex: 1; }
+  .scanner-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 18px;
+    color: #fff;
+  }
+  .scanner-top button {
+    background: rgba(255,255,255,0.15);
+    border: none;
+    color: #fff;
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .scanner-status {
+    color: #fff;
+    text-align: center;
+    padding: 14px;
+    font-size: 14px;
+    background: rgba(0,0,0,0.6);
+  }
+
+  .footer {
+    color: #8a99a8;
+    font-size: 11px;
+    text-align: center;
+    padding: 10px 24px 30px;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="logo">統一車銷服務</div>
+    <h1>🔍 商品查詢</h1>
+    <p>輸入商品名稱，或掃描條碼查詢</p>
+  </div>
+
+  <div class="card">
+    <div class="search-box">
+      <input type="text" id="kw" placeholder="例如：可口可樂、洋芋片..." autocomplete="off" />
+      <button onclick="doSearch()">查詢</button>
+    </div>
+
+    <div class="divider"><span>或</span></div>
+
+    <button class="scan-btn" onclick="startScan()">
+      📷 掃描商品條碼
+    </button>
+    <div class="hint">將自動以條碼搜尋康達盛通（家樂福）線上購物</div>
+
+    <div class="quick-tags">
+      <span onclick="quickSearch('泡麵')">泡麵</span>
+      <span onclick="quickSearch('飲料')">飲料</span>
+      <span onclick="quickSearch('餅乾')">餅乾</span>
+      <span onclick="quickSearch('衛生紙')">衛生紙</span>
+      <span onclick="quickSearch('沙拉醬')">沙拉醬</span>
+      <span onclick="quickSearch('米')">米</span>
+    </div>
+  </div>
+
+  <div class="footer">資料來源：康達盛通線上購物（原家樂福線上購物）</div>
+
+  <!-- 掃描全螢幕覆蓋層 -->
+  <div id="scanner-overlay">
+    <div class="scanner-top">
+      <span>對準商品條碼</span>
+      <button onclick="stopScan()">關閉 ✕</button>
+    </div>
+    <div id="reader"></div>
+    <div class="scanner-status" id="scan-status">將條碼置於框內，會自動辨識</div>
+  </div>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+  const BASE_URL = "https://online.uni-prosperity.com.tw/zh/search/";
+  let html5QrCode = null;
+
+  function doSearch() {
+    const kw = document.getElementById('kw').value.trim();
+    if (!kw) { document.getElementById('kw').focus(); return; }
+    window.location.href = BASE_URL + "?q=" + encodeURIComponent(kw);
+  }
+
+  function quickSearch(term) {
+    document.getElementById('kw').value = term;
+    doSearch();
+  }
+
+  document.getElementById('kw').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') doSearch();
+  });
+
+  function startScan() {
+    document.getElementById('scanner-overlay').classList.add('active');
+    document.getElementById('scan-status').textContent = "啟動相機中...";
+
+    html5QrCode = new Html5Qrcode("reader");
+    const config = {
+      fps: 10,
+      qrbox: { width: 260, height: 160 },
+      formatsToSupport: [
+        Html5QrcodeSupportedFormats.EAN_13,
+        Html5QrcodeSupportedFormats.EAN_8,
+        Html5QrcodeSupportedFormats.UPC_A,
+        Html5QrcodeSupportedFormats.UPC_E,
+        Html5QrcodeSupportedFormats.CODE_128,
+        Html5QrcodeSupportedFormats.QR_CODE
+      ]
+    };
+
+    html5QrCode.start(
+      { facingMode: "environment" },
+      config,
+      (decodedText) => {
+        document.getElementById('scan-status').textContent = "辨識成功：" + decodedText;
+        stopScan();
+        // 自動帶入搜尋框並前往搜尋結果
+        document.getElementById('kw').value = decodedText;
+        setTimeout(() => {
+          window.location.href = BASE_URL + "?q=" + encodeURIComponent(decodedText);
+        }, 400);
+      },
+      (errorMessage) => {
+        // 持續掃描中，忽略單次辨識失敗
+      }
+    ).catch((err) => {
+      document.getElementById('scan-status').textContent =
+        "無法啟動相機，請確認已允許瀏覽器使用相機權限";
+      console.error(err);
+    });
+  }
+
+  function stopScan() {
+    if (html5QrCode) {
+      html5QrCode.stop().then(() => {
+        html5QrCode.clear();
+      }).catch(() => {});
+    }
+    document.getElementById('scanner-overlay').classList.remove('active');
+  }
+</script>
+
+</body>
+</html>
